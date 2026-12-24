@@ -221,10 +221,14 @@ def kimber(rainfall, cleaning_threshold=6, soiling_loss_rate=0.0015,
 
     # manual wash dates
     if manual_wash_dates is not None:
-        rain_tz = rainfall.index.tz
-        # convert manual wash dates to datetime index in the timezone of rain
-        manual_wash_dates = pd.DatetimeIndex(manual_wash_dates, tz=rain_tz)
-        cleaning[manual_wash_dates] = soiling[manual_wash_dates]
+        # Find the first rainfall observation on each manual wash date.
+        rainfall_dates = rainfall.index.date
+        for wash_date in manual_wash_dates:
+            wash_date = pd.Timestamp(wash_date).date()
+            wash_indices = np.flatnonzero(rainfall_dates == wash_date)
+            if wash_indices.size:
+                wash_index = wash_indices[0]
+                cleaning.iloc[wash_index] = soiling.iloc[wash_index]
 
     # remove soiling by foward filling cleaning where NaN
     soiling -= cleaning.ffill()
