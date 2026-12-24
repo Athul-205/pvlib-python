@@ -14,6 +14,8 @@ Deprecations
 
 Bug fixes
 ~~~~~~~~~
+* :py:func:`pvlib.soiling.kimber` no longer raises a ``KeyError`` when
+  ``manual_wash_dates`` are used with intraday rainfall indexes. (:issue:`3052`)
 
 
 Enhancements
@@ -45,5 +47,6 @@ Maintenance
 
 Contributors
 ~~~~~~~~~~~~
+* Athul A (:ghuser:`Athul-205`)
 * Hunter Sandoval (:ghuser:`HunterSandoval`)
 

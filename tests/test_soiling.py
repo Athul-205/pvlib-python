@@ -229,3 +229,56 @@ def test_kimber_initial_soil(greensboro_rain, expected_kimber_initial_soil):
     norain = kimber(norain, initial_soiling=0.1)
     # test no rain, soiling reaches maximum
     assert np.allclose(norain.values, expected_kimber_initial_soil)
+
+
+def test_kimber_manual_wash_with_intraday_index():
+    """Test manual wash dates with rainfall data not aligned to midnight."""
+    index = pd.date_range(
+        '2021-01-01 00:30', periods=72, freq='1h', tz='Etc/GMT+7'
+    )
+    rainfall = pd.Series(0.0, index=index)
+
+    result = kimber(
+        rainfall, manual_wash_dates=[datetime.date(2021, 1, 2)]
+    )
+
+    # The wash occurs at the first observation on January 2.
+    assert result.iloc[24] == 0.0
+    # Soiling starts accumulating again after the wash.
+    assert result.iloc[25] > 0.0
+
+
+def test_kimber_multiple_manual_washes_with_intraday_index():
+    """Test multiple manual washes with intraday rainfall data."""
+    index = pd.date_range(
+        '2021-01-01 00:30', periods=72, freq='1h', tz='Etc/GMT+7'
+    )
+    rainfall = pd.Series(0.0, index=index)
+    wash_dates = [
+        datetime.date(2021, 1, 2),
+        datetime.date(2021, 1, 3),
+    ]
+
+    result = kimber(rainfall, manual_wash_dates=wash_dates)
+
+    assert result.iloc[24] == 0.0
+    assert result.iloc[48] == 0.0
+    assert result.iloc[25] > 0.0
+    assert result.iloc[49] > 0.0
+
+
+def test_kimber_manual_wash_dates_outside_rainfall_index():
+    """Test manual wash dates outside the rainfall data range."""
+    index = pd.date_range(
+        '2021-01-01 00:30', periods=72, freq='1h', tz='Etc/GMT+7'
+    )
+    rainfall = pd.Series(0.0, index=index)
+    wash_dates = [
+        datetime.date(2020, 12, 31),
+        datetime.date(2021, 1, 4),
+    ]
+
+    result = kimber(rainfall, manual_wash_dates=wash_dates)
+    expected = kimber(rainfall)
+
+    assert_series_equal(result, expected)
